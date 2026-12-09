@@ -27,7 +27,9 @@ GH = {'DBM-Core':('DeadlyBossMods/DeadlyBossMods',r'DBM-Core-[\d.]+\.zip'),
 DBM={'DBM-Core','DBM-GUI','DBM-StatusBarTimers','DBM-VPVEM'}
 DUN={'DBM-Party-Forever','DBM-Party-Vanilla'}
 CURL=str(Path(os.environ['SystemRoot'])/'System32/curl.exe')
-LAUNCHER=Path(sys.argv[0]).resolve()
+VERSION='1.0.0'
+FROZEN=getattr(sys,'frozen',False)
+LAUNCHER=Path(sys.executable if FROZEN else sys.argv[0]).resolve()
 def fail(s): raise ValueError(s)
 def ensure(b,s):
  if not b: fail(s)
@@ -500,6 +502,7 @@ def locate(custom):
 
 def main():
  parser=argparse.ArgumentParser(description='Met à jour les addons installés dans WoW Forever.')
+ parser.add_argument('--version',action='version',version='WoW Forever Addon Updater '+VERSION)
  parser.add_argument('--check',action='store_true',help='Vérifier sans installer')
  parser.add_argument('--addons-dir',type=Path,help='Chemin complet vers _forever_/Interface/AddOns')
  parser.add_argument('--backup-dir',type=Path,help='Dossier où conserver les sauvegardes')
@@ -514,6 +517,13 @@ def main():
   return run_player(root,game,iface,out,config,Path(tmp),args.check)
 
 if __name__=='__main__':
- try:sys.exit(main())
+ if FROZEN:
+  for stream in (sys.stdout,sys.stderr):
+   if stream is not None and not stream.isatty():stream.reconfigure(encoding='utf-8',errors='replace')
+ try:code=main()
  except (Exception,KeyboardInterrupt) as e:
-  print('\nMise à jour interrompue :',e,file=sys.stderr);sys.exit(1)
+  print('\nMise à jour interrompue :',e,file=sys.stderr);code=1
+ if FROZEN and len(sys.argv)==1 and sys.stdin is not None and sys.stdin.isatty():
+  try:input('\nAppuie sur Entrée pour fermer.')
+  except (EOFError,KeyboardInterrupt):pass
+ sys.exit(code)

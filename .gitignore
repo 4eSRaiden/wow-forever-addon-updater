@@ -6,3 +6,6 @@ AddOns/
 WTF/
 .mise-a-jour-addons/
 sources.json
+
+/.venv/
+/dist/
