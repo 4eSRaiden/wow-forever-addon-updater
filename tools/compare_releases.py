@@ -53,7 +53,7 @@ def main():
                     w=Path(tmp).resolve()
                     if workload=='startup':
                         second,msg=run(exes[name],['--version'],env)
-                        assert ('2.0.0' if name=='Rust' else '1.1.0') in msg
+                        assert re.fullmatch(r'WoW Forever Addon Updater 2\.\d+\.\d+',msg.strip()) if name=='Rust' else '1.1.0' in msg
                     elif workload=='online-check':
                         opts=['--check','--lang','en','--addons-dir',p.live.resolve()]
                         if p.check_sources:opts+=['--sources',p.check_sources.resolve()]

@@ -6,11 +6,11 @@ Un double-clic pour vérifier **les addons installés chez le joueur** et mettre
 
 ## Démarrer
 
-1. Télécharge [WoW-Forever-Addon-Updater.exe pour Windows 10/11 x64](https://github.com/4eSRaiden/wow-forever-addon-updater/releases/latest/download/WoW-Forever-Addon-Updater.exe). Le programme est compilé en Rust et fonctionne sans installer Python ni Rust. Place le fichier dans un dossier où tu peux écrire.
+1. Télécharge [WoW-Forever-Addon-Updater.exe pour Windows 10/11 x64](https://github.com/RaidenIvy/wow-forever-addon-updater/releases/latest/download/WoW-Forever-Addon-Updater.exe). Le programme est compilé en Rust et fonctionne sans installer Python ni Rust. Place le fichier dans un dossier où tu peux écrire.
 2. Ferme WoW et double-clique sur le fichier. Si le jeu n’est pas détecté, sélectionne le dossier de ton installation.
 3. Lis le résultat dans la fenêtre. Chaque ligne affiche le nom du dossier, la version locale et la source retenue. Appuie sur Entrée pour fermer.
 
-L’exécutable est portable et non signé. Windows peut afficher un avertissement SmartScreen. La [page des releases](https://github.com/4eSRaiden/wow-forever-addon-updater/releases) fournit le fichier de contrôle `SHA256SUMS.txt`. Pour vérifier l’intégrité du téléchargement, compare son contenu avec le résultat de `Get-FileHash .\WoW-Forever-Addon-Updater.exe -Algorithm SHA256`.
+L’exécutable est portable et non signé. Windows peut afficher un avertissement SmartScreen. La [page des releases](https://github.com/RaidenIvy/wow-forever-addon-updater/releases) fournit le fichier de contrôle `SHA256SUMS.txt`. Pour vérifier l’intégrité du téléchargement, compare son contenu avec le résultat de `Get-FileHash .\WoW-Forever-Addon-Updater.exe -Algorithm SHA256`.
 
 Le lanceur cherche l’installation standard et consulte le registre Windows. En lancement interactif, s’il ne trouve pas le jeu, il propose de sélectionner le dossier et mémorise le choix sur le PC. Tu peux aussi indiquer directement le chemin dans PowerShell.
 
@@ -75,7 +75,7 @@ cargo test --release --locked
 .\tools\build_release.ps1
 ```
 
-Le dossier `dist` reçoit le fichier `.exe`, son empreinte et les notices des bibliothèques. Le petit fichier `.cmd` est un raccourci facultatif vers l’exécutable placé à côté. Le lanceur Python historique reste accessible dans le [tag v1.1.0](https://github.com/4eSRaiden/wow-forever-addon-updater/tree/v1.1.0).
+Le dossier `dist` reçoit le fichier `.exe`, son empreinte et les notices des bibliothèques. Le petit fichier `.cmd` est un raccourci facultatif vers l’exécutable placé à côté. Le lanceur Python historique reste accessible dans le [tag v1.1.0](https://github.com/RaidenIvy/wow-forever-addon-updater/tree/v1.1.0).
 
 Le test facultatif `python tools/smoke_windows.py dist/WoW-Forever-Addon-Updater.exe` lance une copie de l’exécutable avec un profil temporaire, dans les quatre langues, sans Python dans son chemin de recherche. Le script `tools/compare_releases.py --help` décrit les paramètres du test comparatif. Il utilise quatre archives d’anciennes versions (BugSack, ForeverPlus, ForeverLootSparkles et Leatrix Plus) dans un dossier de test. Chaque installation de test est recréée, mise à jour par le réseau puis contrôlée octet par octet. Le dossier de jeu fourni avec `--live` est uniquement utilisé en mode de vérification.
 
