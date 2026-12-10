@@ -2,6 +2,7 @@
 name = "wow-forever-addon-updater"
 version = "2.0.0"
 edition = "2021"
+license = "MIT"
 publish = false
 
 [[bin]]
