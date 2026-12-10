@@ -1,5 +1,7 @@
 # Mettre à jour les addons de WoW Forever
 
+[English instructions](./README.en.md)
+
 Un double-clic pour vérifier **les addons installés chez le joueur** et mettre à jour ceux qu’il reconnaît. Le lanceur Windows parcourt le dossier `_forever_\Interface\AddOns`, lit les fichiers de description des addons (`.toc`) et recherche leurs versions sur GitHub, CurseForge, WoWInterface ou Wago. Aucun compte GitHub ou CurseForge n’est nécessaire.
 
 ## Démarrer
@@ -21,6 +23,12 @@ Pour vérifier sans installer, y compris pendant que WoW tourne, utilise le mode
 ```powershell
 .\WoW-Forever-Addon-Updater.exe --check
 ```
+
+## Langue du lanceur
+
+Le même exécutable inclut le français, l’anglais, l’allemand et l’espagnol. Au démarrage, il parcourt les langues d’affichage préférées du compte Windows et choisit la première prise en charge. Par exemple, un compte en français canadien utilise le français. Si aucune langue ne correspond, le lanceur utilise l’anglais. La langue du client WoW et les réglages régionaux de date ou de clavier ne changent pas ce choix.
+
+Pour choisir une langue à la main, ajoute `--lang fr`, `--lang en`, `--lang de` ou `--lang es` dans le champ Cible de ton raccourci, après le chemin de l’exécutable. L’option `--lang auto` reprend les préférences de Windows. Le joueur télécharge uniquement le fichier `.exe`. Les traductions et Python sont inclus.
 
 ## Comment un addon est reconnu
 

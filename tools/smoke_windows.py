@@ -28,12 +28,16 @@ def main():
         env = os.environ.copy()
         env.update(PATH=str(Path(os.environ['SystemRoot'])/'System32'), LOCALAPPDATA=str(local),
                    PYTHONHOME=str(base/'python-absent'), PYTHONPATH=str(base/'modules-absents'),
-                   WOW_FOREVER_ADDONS=str(addons), PYTHONNOUSERSITE='1')
+                   WOW_FOREVER_ADDONS=str(addons), WOW_FOREVER_LANG='fr', PYTHONNOUSERSITE='1')
         for k in ('VIRTUAL_ENV', 'CONDA_PREFIX', 'WAGO_API_TOKEN'):
             env.pop(k, None)
         assert not shutil.which('python.exe', path=env['PATH'])
-        for args, expected in ((['--version'], '1.0.0'), (['--help'], '--check'),
-                               ([], 'Aucune mise à jour nécessaire.'), (['--check'], 'Vérification seule.')):
+        for args, expected in ((['--version'], '1.1.0'), (['--help'], '--check'),
+                               ([], 'Aucune mise à jour nécessaire.'), (['--check'], 'Vérification seule.'),
+                               (['--lang', 'en', '--check'], 'Check only.'),
+                               (['--lang=de', '--check'], 'Nur Prüfung.'),
+                               (['--lang=es', '--check'], 'Solo comprobación.'),
+                               (['--lang', 'en','--help'], 'Choose the display language')):
             run = subprocess.run([str(portable), *args], cwd=base, env=env, input=b'',
                                  capture_output=True, timeout=100)
             output = (run.stdout + run.stderr).decode('utf-8', errors='replace')

@@ -56,7 +56,7 @@ def main():
                        f"StringFileInfo([StringTable('040C04B0',[{strings}])]),"
                        "VarFileInfo([VarStruct('Translation',[1036,1200])])])", encoding="utf-8")
         subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
-                        "--onefile", "--console", "--noupx", "--name", NAME,
+                        "--onefile", "--console", "--noupx", "--exclude-module", "tkinter", "--name", NAME,
                         "--version-file", str(ver), "--add-data", f"{notice};.",
                         "--workpath", str(tmp / "work"), "--specpath", str(tmp),
                         "--distpath", str(out), str(entry)], check=True)

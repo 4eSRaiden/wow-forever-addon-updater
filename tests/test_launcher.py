@@ -9,6 +9,7 @@ launcher = Path(__file__).resolve().parents[1] / "Mettre-a-jour-WoW-Forever.cmd"
 module = types.ModuleType("wow_forever_updater")
 source = launcher.read_bytes().split(b"\n#--WOW-PYTHON--#", 1)[1]
 exec(compile(source, str(launcher), "exec"), module.__dict__)
+module.LANG = "fr"  # Legacy assertions use the French wording, on any build machine.
 
 
 class LauncherTests(unittest.TestCase):
