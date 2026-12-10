@@ -303,15 +303,33 @@ impl Client {
                 })
             }
             "github" => {
-                let j = self.json(
-                    &format!("https://api.github.com/repos/{slug}/releases/latest"),
-                    None,
-                )?;
+                let pinned = k == "Polestar" && slug == inventory::POLESTAR;
+                let endpoint = if pinned {
+                    format!(
+                        "https://api.github.com/repositories/{}/releases/latest",
+                        inventory::POLESTAR_REPO_ID
+                    )
+                } else {
+                    format!("https://api.github.com/repos/{slug}/releases/latest")
+                };
+                let j = self.json(&endpoint, None)?;
                 ensure!(
                     j["draft"] == false && j["prerelease"] == false,
                     "gh_unstable"
                 );
-                github(k, slug, &j)
+                let canonical = release_repo(&j)?;
+                if !pinned && canonical != *slug {
+                    // Confirm a transfer with repository metadata from the originally requested GitHub endpoint.
+                    let original =
+                        self.json(&format!("https://api.github.com/repos/{slug}"), None)?;
+                    ensure!(
+                        original["full_name"]
+                            .as_str()
+                            .is_some_and(|s| s.eq_ignore_ascii_case(&canonical)),
+                        "gh_url"
+                    );
+                }
+                github(k, slug, &canonical, &j)
             }
             _ => Err(tr!("bad_source").into()),
         }
@@ -416,6 +434,7 @@ impl Client {
         root: &Path,
         game: &str,
         iface: &str,
+        downloading: impl Fn(bool),
     ) -> R<Decision> {
         let local = version(&r.v)
             .ok_or_else(|| tr!("local_detail", r.v.chars().take(100).collect::<String>()))?;
@@ -442,7 +461,10 @@ impl Client {
                     .as_ref()
                     .is_none_or(|v| v > &local || (v == &local && !r.ok))
                 {
-                    let file = self.acquire(&a)?;
+                    downloading(true);
+                    let file = self.acquire(&a);
+                    downloading(false);
+                    let file = file?;
                     let new = files::archive_manifest(&file, k, iface)?;
                     ensure!(new.ok, "bad_flavor");
                     remote = Some(version(&new.v).ok_or_else(|| tr!("remote_version"))?);
@@ -497,7 +519,28 @@ impl Client {
         })
     }
 }
-fn github(k: &str, repo: &str, j: &J) -> R<Asset> {
+fn release_repo(j: &J) -> R<String> {
+    let release_id = j["id"]
+        .as_u64()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| tr!("gh_url"))?;
+    let suffix = format!("/releases/{release_id}");
+    let repo = j["url"]
+        .as_str()
+        .and_then(|u| u.strip_prefix("https://api.github.com/repos/"))
+        .and_then(|s| s.strip_suffix(&suffix))
+        .ok_or_else(|| tr!("gh_url"))?;
+    let (_, normalized) = inventory::source("github", repo)?;
+    ensure!(
+        repo.eq_ignore_ascii_case(&normalized)
+            || (repo.eq_ignore_ascii_case("fitzforge/polestar")
+                && normalized == inventory::POLESTAR),
+        "gh_url"
+    );
+    Ok(repo.to_ascii_lowercase())
+}
+
+fn github(k: &str, repo: &str, canonical: &str, j: &J) -> R<Asset> {
     let mut a = arr(&j["assets"])?
         .iter()
         .filter(|x| {
@@ -510,7 +553,7 @@ fn github(k: &str, repo: &str, j: &J) -> R<Asset> {
     let special = match (k, repo) {
         ("DBM-Core", "deadlybossmods/deadlybossmods") => Some(r"(?i)^DBM-Core-[\d.]+\.zip$"),
         ("QuestieDB", "questie/questiedb") => Some(r"(?i)^QuestieDB-[\d.]+-Forever\.zip$"),
-        ("Polestar", "fitzforge/polestar") => Some(r"(?i)^Polestar-[\d.]+\.zip$"),
+        ("Polestar", inventory::POLESTAR) => Some(r"(?i)^Polestar-[\d.]+\.zip$"),
         _ => None,
     };
     if let Some(re) = special {
@@ -552,9 +595,26 @@ fn github(k: &str, repo: &str, j: &J) -> R<Asset> {
     ensure!(a.len() == 1, "gh_asset", k);
     let a = a[0];
     let url = st(a, "browser_download_url")?;
+    let prefix = format!("https://github.com/{canonical}/releases/download/");
     ensure!(
-        url.to_lowercase()
-            .starts_with(&format!("https://github.com/{repo}/releases/download/")),
+        url.get(..prefix.len())
+            .is_some_and(|p| p.eq_ignore_ascii_case(&prefix)),
+        "gh_url"
+    );
+    let path = &url[prefix.len()..];
+    let (tag, filename) = path.rsplit_once('/').ok_or_else(|| tr!("gh_url"))?;
+    let tag = percent_encoding::percent_decode_str(tag).decode_utf8()?;
+    let filename = percent_encoding::percent_decode_str(filename).decode_utf8()?;
+    ensure!(
+        !path.contains(['?', '#', '\\'])
+            && !tag.is_empty()
+            && tag == st(j, "tag_name")?
+            && tag
+                .split('/')
+                .all(|c| !c.is_empty() && c != "." && c != "..")
+            && !tag.contains('\\')
+            && files::component(&filename)
+            && filename == st(a, "name")?,
         "gh_url"
     );
     Ok(Asset {
@@ -581,7 +641,7 @@ mod tests {
     #[test]
     fn ambiguity() {
         let j = serde_json::json!({"assets":[{"name":"A-Forever.zip"},{"name":"B-Forever.zip"}]});
-        assert!(github("Demo", "owner/demo", &j).is_err());
+        assert!(github("Demo", "owner/demo", "owner/demo", &j).is_err());
     }
     #[test]
     fn authorized_hosts() {
@@ -600,6 +660,58 @@ mod provider_tests {
         let cell: Cell<Arc<J>> = Arc::new(OnceLock::new());
         cell.set(Ok(Arc::new(j))).unwrap();
         c.meta.lock().unwrap().insert(url.into(), cell);
+    }
+    fn sample_release(repo: &str, file: &str) -> J {
+        let tag = "v0.4.5.1";
+        serde_json::json!({"id":476399053,"url":format!("https://api.github.com/repos/{repo}/releases/476399053"),"tag_name":tag,
+            "draft":false,"prerelease":false,"assets":[{"name":file,"size":12,"browser_download_url":format!("https://github.com/{repo}/releases/download/{tag}/{file}")}]})
+    }
+    #[test]
+    fn transferred_polestar_uses_repository_id_and_main_package() {
+        let c = Client::new().unwrap();
+        let mut j = sample_release("Polestar-Guides/polestar", "Polestar-0.4.5.1.zip");
+        j["assets"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({"name":"Polestar_Recorder-0.4.5.1.zip"}));
+        seed(
+            &c,
+            "https://api.github.com/repositories/1417882268/releases/latest",
+            j,
+        );
+        for id in ["fitzforge/polestar", "Polestar-Guides/polestar"] {
+            let rf = inventory::source("github", id).unwrap();
+            let a = c.stable("Polestar", &rf, "1.60.1").unwrap();
+            assert!(a.url.ends_with("/Polestar-0.4.5.1.zip"));
+            assert_eq!(a.label, "0.4.5.1");
+        }
+    }
+    #[test]
+    fn transfer_needs_matching_github_metadata() {
+        let c = Client::new().unwrap();
+        let rf = inventory::source("github", "old/project").unwrap();
+        seed(
+            &c,
+            "https://api.github.com/repos/old/project/releases/latest",
+            sample_release("new/project", "Project-2.zip"),
+        );
+        let url = "https://api.github.com/repos/old/project";
+        seed(&c, url, serde_json::json!({"full_name":"another/project"}));
+        assert!(c.stable("Project", &rf, "1.60.1").is_err());
+        seed(&c, url, serde_json::json!({"full_name":"new/project"}));
+        assert!(c.stable("Project", &rf, "1.60.1").is_ok());
+    }
+    #[test]
+    fn download_requires_matching_repository_tag_and_filename() {
+        let mut j = sample_release("new/project", "Project-2.zip");
+        for wrong in [
+            "https://github.com/other/project/releases/download/v0.4.5.1/Project-2.zip",
+            "https://github.com/new/project/releases/download/other/Project-2.zip",
+            "https://github.com/new/project/releases/download/v0.4.5.1/Other.zip",
+        ] {
+            j["assets"][0]["browser_download_url"] = wrong.into();
+            assert!(github("Project", "old/project", "new/project", &j).is_err());
+        }
     }
     #[test]
     fn wowinterface_matches_requested_project() {

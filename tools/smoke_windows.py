@@ -32,7 +32,7 @@ def main():
         for k in ('VIRTUAL_ENV', 'CONDA_PREFIX', 'WAGO_API_TOKEN'):
             env.pop(k, None)
         assert not shutil.which('python.exe', path=env['PATH'])
-        for args, expected in ((['--version'], '2.0.1'), (['--help'], '--check'),
+        for args, expected in ((['--version'], '2.0.2'), (['--help'], '--check'),
                                ([], 'Aucune mise à jour nécessaire.'), (['--check'], 'Vérification seule.'),
                                (['--lang', 'en', '--check'], 'Check only.'),
                                (['--lang=de', '--check'], 'Nur Prüfung.'),
@@ -43,6 +43,9 @@ def main():
             output = (run.stdout + run.stderr).decode('utf-8', errors='replace')
             if run.returncode or expected not in output:
                 raise RuntimeError(f'{args} failed ({run.returncode})\n{output}')
+            if '--check' in args:
+                assert '[1/2]' in output and '[2/2]' in output and '[3/' not in output
+                assert '\x1b' not in output and '\r' not in output.replace('\r\n','\n')
         assert not list(addons.iterdir())
         assert list(portable.parent.iterdir()) == [portable]
     print('OK: standalone startup, version, help, no-argument launch and read-only check.')

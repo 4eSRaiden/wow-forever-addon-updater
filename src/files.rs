@@ -300,7 +300,13 @@ pub fn backup(root: &Path, tree: &Tree, out: &Path) -> R<PathBuf> {
     let (_, path) = temp.keep()?;
     Ok(path)
 }
-pub fn swap(root: &Path, stage: &Path, old: &Path, tree: &Tree) -> R<()> {
+pub fn swap(
+    root: &Path,
+    stage: &Path,
+    old: &Path,
+    tree: &Tree,
+    mut verified: impl FnMut(),
+) -> R<()> {
     let (mut saved, mut placed) = (Vec::<String>::new(), Vec::<String>::new());
     let res = (|| -> R<()> {
         for n in tree.keys() {
@@ -323,6 +329,7 @@ pub fn swap(root: &Path, stage: &Path, old: &Path, tree: &Tree) -> R<()> {
                     rel.display()
                 )
             }
+            verified();
         }
         Ok(())
     })();

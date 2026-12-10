@@ -4,6 +4,10 @@
 
 The updater finds the game folder, reads the installed addon manifests and checks their published versions. Before replacing addons it verifies that the package targets the installed Forever client and backs up the old modules. Your character settings stay in the game’s `WTF` folder. Projects that cannot be identified reliably are reported and left untouched.
 
+## Progress
+
+In an interactive console the top line shows the current step, the number of projects checked and any active archive download. Preparation, backup and verified installation follow when updates are available. The addon report is printed below. In check-only mode there are two steps. Redirected output contains one line per stage.
+
 ## Language
 
 The interface follows your Windows display-language preferences. French, English, German and Spanish are built in. Other languages fall back to English if none of your preferred languages is supported. You can override automatic selection with `--lang fr`, `--lang en`, `--lang de` or `--lang es`.

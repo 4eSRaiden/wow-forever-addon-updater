@@ -175,7 +175,7 @@ fn rollback_restores_old_files_removes_new_module_and_preserves_backup() {
         ("Added".into(), BTreeMap::new()),
     ]);
     let backup = files::backup(&root, &tree, &t.path().join("copies")).unwrap();
-    assert!(files::swap(&root, &stage, &old, &tree).is_err());
+    assert!(files::swap(&root, &stage, &old, &tree, || {}).is_err());
     assert_eq!(fs::read(root.join("Demo/main.lua")).unwrap(), b"old");
     assert!(!root.join("Added").exists());
     let mut z = zip::ZipArchive::new(fs::File::open(backup).unwrap()).unwrap();
@@ -274,4 +274,20 @@ fn game_guard_targets_only_the_running_installation() {
         fs::remove_file(marker).unwrap()
     }
     assert!(child.wait().unwrap().success() && running && block && other);
+}
+
+#[test]
+fn old_polestar_manifest_and_new_profile_keep_the_same_bundle_owner() {
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["Polestar", "Polestar_Nav"] {
+        let dir = tmp.path().join(name);
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join(format!("{name}.toc")),"## Author: Polestar\n## Interface: 16001\n## Version: 0.4.5\n## X-Website: https://github.com/fitzforge/polestar").unwrap();
+    }
+    let inv = inventory::scan(tmp.path(), "16001", &BTreeMap::new()).unwrap();
+    assert_eq!(
+        inventory::profile("Polestar", &inv.rec["Polestar"]).as_ref(),
+        inv.refs["Polestar"].first()
+    );
+    assert_eq!(inv.group["Polestar_Nav"], "Polestar");
 }

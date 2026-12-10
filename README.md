@@ -24,6 +24,12 @@ Pour vérifier sans installer, y compris pendant que WoW tourne, utilise le mode
 .\WoW-Forever-Addon-Updater.exe --check
 ```
 
+## Suivre la progression
+
+En double-cliquant, une ligne en haut de la console indique l’étape en cours. Pendant la vérification, elle affiche le nombre de projets traités et le nom du téléchargement actif s’il y en a un. Lors d’une mise à jour, les étapes suivantes couvrent la préparation, la sauvegarde et l’installation avec contrôle des fichiers. Les résultats par addon apparaissent ensuite. En mode `--check`, seules les deux étapes de lecture et de vérification ont lieu. Dans un fichier journal, le lanceur écrit une ligne par étape.
+
+Le fichier `.cmd` facultatif lance uniquement le fichier `.exe` placé à côté. Si tu télécharges le ZIP du code source, il indique où télécharger l’exécutable. Il ne l’installe pas et ne change pas les vérifications de sécurité de Windows.
+
 ## Langue du lanceur
 
 Le même exécutable inclut le français, l’anglais, l’allemand et l’espagnol. Au démarrage, il parcourt les langues d’affichage préférées du compte Windows et choisit la première prise en charge. Par exemple, un compte en français canadien utilise le français. Si aucune langue ne correspond, le lanceur utilise l’anglais. La langue du client WoW et les réglages régionaux de date ou de clavier ne changent pas ce choix.

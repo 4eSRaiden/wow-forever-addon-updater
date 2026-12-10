@@ -13,7 +13,7 @@ const PROFILES: &[(&str,&str,&str,&str)] = &[
  ("OneForAll", "Smoergi", "curse", "1714201"),
  ("PaladinSuite", "Will", "curse", "1840808"),
  ("Plater", "Terciob", "curse", "100547"),
- ("Polestar", "Polestar", "github", "fitzforge/polestar"),
+ ("Polestar", "Polestar", "github", "polestar-guides/polestar"),
  ("Questie", "Aero", "curse", "334372"),
  ("QuestieDB", "Code: Logonz", "github", "questie/questiedb"),
 ];

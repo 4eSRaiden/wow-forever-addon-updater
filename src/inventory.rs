@@ -126,6 +126,8 @@ pub fn parse(b: &[u8], iface: &str) -> R<Rec> {
     }
     Ok(rec)
 }
+pub const POLESTAR: &str = "polestar-guides/polestar";
+pub const POLESTAR_REPO_ID: u64 = 1417882268;
 pub fn source(p: &str, id: &str) -> R<Pair> {
     let id = id.trim().trim_end_matches('/');
     let digits =
@@ -156,7 +158,9 @@ pub fn source(p: &str, id: &str) -> R<Pair> {
     }
     Ok((
         p.into(),
-        if p == "github" {
+        if p == "github" && id.eq_ignore_ascii_case("fitzforge/polestar") {
+            POLESTAR.into()
+        } else if p == "github" {
             id.to_ascii_lowercase()
         } else {
             id.into()

@@ -11,7 +11,9 @@ macro_rules! tr {($key:expr $(,$arg:expr)* $(,)?)=>{crate::ui::text($key,&[$(($a
 macro_rules! ensure {($ok:expr,$key:expr $(,$arg:expr)* $(,)?)=>{if !($ok){return Err(tr!($key $(,$arg)*).into())}}}
 mod files;
 mod inventory;
+mod progress;
 mod sources;
+use progress::Progress;
 mod ui;
 use rayon::prelude::*;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -92,7 +94,9 @@ fn apply(
     out: &Path,
     inv: &inventory::Inventory,
     updates: &BTreeMap<String, sources::Decision>,
+    progress: &Progress,
 ) -> R<()> {
+    progress.stage(3, "progress_prepare", Some(updates.len()));
     ui::game_closed(root)?;
     let shared = root.ancestors().nth(2).unwrap().join(".mise-a-jour-addons");
     if let Err(e) = fs::create_dir(&shared) {
@@ -119,6 +123,7 @@ fn apply(
             for (n, m) in pack {
                 ensure!(tree.insert(n, m).is_none(), "overlap")
             }
+            progress.tick();
         }
         files::dependencies(&stage, root, &tree, iface)?;
         ui::game_closed(root)?;
@@ -126,15 +131,17 @@ fn apply(
             let rec = inventory::manifest(&root.join(k), k, iface)?;
             ensure!(rec.v == inv.rec[k].v, "local_detail", k)
         }
+        progress.stage(4, "progress_backup", None);
         let backup = files::backup(root, &tree, out)?;
-        println!("{} {}", tr!("verified_backup"), backup.display());
+        progress.report(format!("{} {}", tr!("verified_backup"), backup.display()));
         ui::game_closed(root)?;
         fs::create_dir(&old)?;
-        files::swap(root, &stage, &old, &tree)
+        progress.stage(5, "progress_install", Some(tree.len()));
+        files::swap(root, &stage, &old, &tree, || progress.tick())
     })();
     if let Err(e) = result {
         if old.is_dir() && fs::read_dir(&old)?.next().is_some() {
-            eprintln!("{}", tr!("recovered", shared.display()))
+            progress.report(tr!("recovered", shared.display()))
         } else {
             files::cleanup(&shared, root)?
         }
@@ -143,6 +150,8 @@ fn apply(
     files::cleanup(&shared, root)
 }
 fn run(a: Args) -> R<bool> {
+    let progress = Progress::new(a.check);
+    progress.stage(1, "progress_scan", None);
     let root = ui::locate(a.root)?;
     let (game, iface) = ui::game_info(&root)?;
     let exe = env::current_exe()?;
@@ -160,19 +169,21 @@ fn run(a: Args) -> R<bool> {
         &a.sources.unwrap_or_else(|| here.join("sources.json")),
         explicit,
     )?;
-    println!("WoW Forever {game} | {}", root.display());
+    progress.report(format!("WoW Forever {game} | {}", root.display()));
     let inv = inventory::scan(&root, &iface, &mapping)?;
     let mut err = inv.err.clone();
     let client = sources::Client::new()?;
     let pool = rayon::ThreadPoolBuilder::new().num_threads(5).build()?;
+    progress.stage(2, "progress_check", Some(inv.refs.len()));
     let decisions = pool.install(|| {
         inv.refs
             .par_iter()
             .map(|(k, refs)| {
-                (
-                    k.clone(),
-                    client.inspect(k, &inv.rec[k], refs, &root, &game, &iface),
-                )
+                let result = client.inspect(k, &inv.rec[k], refs, &root, &game, &iface, |start| {
+                    progress.download(k, start)
+                });
+                progress.tick();
+                (k.clone(), result)
             })
             .collect::<Vec<_>>()
     });
@@ -188,14 +199,14 @@ fn run(a: Args) -> R<bool> {
                 } else {
                     String::new()
                 };
-                println!(
+                progress.report(format!(
                     "  {:26} {}  {}{} [{}]",
                     ui::text(d.state, &[]),
                     k,
                     inv.rec[&k].v,
                     extra,
                     sources::label(&d.source.0)
-                );
+                ));
                 if d.state == "update" {
                     updates.insert(k, d);
                 }
@@ -210,13 +221,14 @@ fn run(a: Args) -> R<bool> {
         }
     }
     for (k, e) in &err {
-        println!("  {} {k} - {e}", tr!("unchecked"))
+        progress.report(format!("  {} {k} - {e}", tr!("unchecked")))
     }
     let mut done = 0;
     if !a.check && !updates.is_empty() {
-        apply(&root, &iface, &out, &inv, &updates)?;
+        apply(&root, &iface, &out, &inv, &updates, &progress)?;
         done = updates.len()
     }
+    progress.finish();
     let count = inv.refs.len() + err.keys().filter(|k| !inv.refs.contains_key(*k)).count();
     println!(
         "\n{}",

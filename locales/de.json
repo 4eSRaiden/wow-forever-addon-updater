@@ -85,5 +85,12 @@
   "arg_bad": "Ungültige Argumente. Siehe --help.",
   "stopped": "Update unterbrochen",
   "pause": "Drücke zum Schließen die Eingabetaste.",
-  "backup_attempt": "Wiederherstellung unvollständig. Prüfe {0}."
+  "backup_attempt": "Wiederherstellung unvollständig. Prüfe {0}.",
+  "progress_scan": "Installierte Addons lesen",
+  "progress_check": "Versionen prüfen",
+  "progress_prepare": "Updates vorbereiten",
+  "progress_backup": "Alte Dateien sichern",
+  "progress_install": "Dateien installieren und prüfen",
+  "progress_download": "Download",
+  "progress_finished": "Vorgang beendet"
 }

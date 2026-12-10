@@ -58,7 +58,7 @@ def main():
                         opts=['--check','--lang','en','--addons-dir',p.live.resolve()]
                         if p.check_sources:opts+=['--sources',p.check_sources.resolve()]
                         second,msg=run(exes[name],opts,env)
-                        inventory=sorted(line.strip() for line in msg.splitlines()[1:] if line.strip())
+                        inventory=sorted(line.strip() for line in msg.splitlines() if line.strip() and not re.match(r'^\[\d+/\d+\] ',line) and not line.startswith('WoW Forever '))
                         if check_baseline is None:check_baseline=inventory
                         assert inventory==check_baseline, 'read-only inventories or results differ'
                         assert 'Not verified: 0.' in msg

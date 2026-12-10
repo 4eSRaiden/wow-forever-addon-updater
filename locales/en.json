@@ -85,5 +85,12 @@
   "arg_bad": "Invalid arguments. See --help.",
   "stopped": "Update interrupted",
   "pause": "Press Enter to close.",
-  "backup_attempt": "Recovery incomplete. Inspect {0}."
+  "backup_attempt": "Recovery incomplete. Inspect {0}.",
+  "progress_scan": "Reading installed addons",
+  "progress_check": "Checking versions",
+  "progress_prepare": "Preparing updates",
+  "progress_backup": "Backing up existing files",
+  "progress_install": "Installing and verifying files",
+  "progress_download": "Downloading",
+  "progress_finished": "Finished"
 }

@@ -85,5 +85,12 @@
   "arg_bad": "Arguments non valides. Consulte --help.",
   "stopped": "Mise à jour interrompue",
   "pause": "Appuie sur Entrée pour fermer.",
-  "backup_attempt": "Restauration incomplète. Examine {0}."
+  "backup_attempt": "Restauration incomplète. Examine {0}.",
+  "progress_scan": "Lecture des addons",
+  "progress_check": "Vérification des versions",
+  "progress_prepare": "Préparation des mises à jour",
+  "progress_backup": "Sauvegarde des anciens fichiers",
+  "progress_install": "Installation et contrôle des fichiers",
+  "progress_download": "Téléchargement",
+  "progress_finished": "Traitement terminé"
 }
